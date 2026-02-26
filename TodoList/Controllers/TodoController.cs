@@ -18,7 +18,7 @@ public class TodoController : Controller
     }
 
     [HttpGet]
-    public async Task<ActionResult> Get()
+    public async Task<ActionResult> Get(int skip, int take)
     {
         var todos = await _context.Todos
             .Where(t => t.DeletedAt == null)
@@ -30,7 +30,7 @@ public class TodoController : Controller
                 Status = t.Status
             }).ToListAsync();
 
-        return Ok(todos);
+        return Ok(todos.Skip(skip).Take(take));
     }
 
     [HttpGet("{id}")]
