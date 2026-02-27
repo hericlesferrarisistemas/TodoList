@@ -56,22 +56,48 @@ public class TodoController : Controller
     public async Task<ActionResult> Post(TodoRequestDto requestDto)
     {
 
-       var todo = new Todo
-       {
-           Name = requestDto.Name,
-           Description = requestDto.Description
-       };
+        var todo = new Todo
+        {
+            Name = requestDto.Name,
+            Description = requestDto.Description
+        };
 
         _context.Todos.Add(todo);
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetById), new { Id = todo.Id}, requestDto);
+        return CreatedAtAction(nameof(GetById), new { Id = todo.Id }, requestDto);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> Delete(int id)
+    {
+        var todo = await _context.Todos.FirstOrDefaultAsync(t => t.Id == id && t.DeletedAt == null);
+
+        if (todo == null) return NotFound();
+
+        todo.DeletedAt = DateTime.Now;
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult> Put(int id, TodoRequestDto requestDto)
+    {
+        var todo = await _context.Todos.FirstOrDefaultAsync(t => t.Id == id && t.DeletedAt == null);
+        if (todo == null) return NotFound();
+
+        todo.Name = requestDto.Name;
+        todo.Description = requestDto.Description;
+
+        await _context.SaveChangesAsync();
+        return NoContent();
     }
 
     [HttpPatch("/finish/{id}")]
     public async Task<ActionResult> Patch(int id)
     {
-        var todo = await _context.Todos.FirstOrDefaultAsync(t => t.Id == id);
+        var todo = await _context.Todos.FirstOrDefaultAsync(t => t.Id == id && t.DeletedAt == null);
 
         if (todo is null) return NotFound();
         if (todo.Status == StatusTodo.Finished) return BadRequest("The task is now complete");
@@ -82,8 +108,26 @@ public class TodoController : Controller
         await _context.SaveChangesAsync();
 
         return NoContent();
-
     }
+
+    [HttpPatch("/start/{id}")]
+    public async Task<ActionResult> PatchStart(int id)
+    {
+        var todo = await _context.Todos.FirstOrDefaultAsync(t => t.Id == id && t.DeletedAt == null);
+
+        if (todo is null) return NotFound();
+        if (todo.Status == StatusTodo.Finished) return BadRequest("The task is now complete");
+        if (todo.DeletedAt is not null) return BadRequest("This task is now deleted");
+        if (todo.Status == StatusTodo.InProgress) return BadRequest("This task is already in progress");
+
+        todo.Status = StatusTodo.InProgress;
+
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+
 
 }
 
