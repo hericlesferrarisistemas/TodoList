@@ -55,7 +55,6 @@ public class TodoController : Controller
     [HttpPost]
     public async Task<ActionResult> Post(TodoRequestDto requestDto)
     {
-
         var todo = new Todo
         {
             Name = requestDto.Name,
@@ -102,6 +101,8 @@ public class TodoController : Controller
         if (todo is null) return NotFound();
         if (todo.Status == StatusTodo.Finished) return BadRequest("The task is now complete");
         if (todo.DeletedAt is not null) return BadRequest("This task is now deleted");
+        if (todo.Status == StatusTodo.Created) return BadRequest("You cannot complete this task because its status is created");
+        if (todo.Status == StatusTodo.Pending) return BadRequest("The task is paused. Start it and try again");
 
         todo.Status = StatusTodo.Finished;
 
@@ -127,7 +128,21 @@ public class TodoController : Controller
         return NoContent();
     }
 
+    [HttpPatch("/pause/{id}")]
+    public async Task<ActionResult> PatchPause(int id)
+    {
+        var todo = await _context.Todos.FirstOrDefaultAsync(t => t.Id == id && t.DeletedAt == null);
+        if (todo is null) return NotFound();
+        if (todo.Status == StatusTodo.Finished) return BadRequest("The task is now complete");
+        if (todo.DeletedAt is not null) return BadRequest("This task is now deleted");
+        if (todo.Status == StatusTodo.Pending) return BadRequest("This task is already paused!");
+        if (todo.Status == StatusTodo.Created) return BadRequest("The task has not yet started, so you can't pause it.");
 
+        todo.Status = StatusTodo.Pending;
 
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
 }
 

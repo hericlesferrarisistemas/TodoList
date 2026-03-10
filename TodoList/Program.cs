@@ -1,7 +1,4 @@
-using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using TodoList.Data;
 
 var builder = WebApplication.CreateBuilder(args);
